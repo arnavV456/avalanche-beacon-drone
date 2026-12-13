@@ -7,10 +7,12 @@ turns signal strength at each position into a **probability map** of where the
 beacon is, then takes a **closer look** over the most likely area. A camera for
 human detection is planned but not integrated.
 
-> **Status.** The full pipeline works in ArduCopter SITL. **Nothing has been
-> run on real hardware yet.** The signal model (section 3) is an assumption
-> until it is measured on the real radios. Sections 11 and 12 list exactly what
-> is and is not verified.
+> **Status.** The full pipeline works in ArduCopter SITL, and two field flights
+> on 25 Oct 2026 ran it on the real drone (flights 005 and 006). Results, flight
+> videos and signal plots are in the
+> [flight dashboard](https://github.com/arnavV456/beacon-dashboard). The signal
+> model (section 3) is still an assumption until a calibration walk is done.
+> Sections 11 and 12 list exactly what is and is not verified.
 
 **The Pi is passive.** It listens and logs; the pilot flies everything from
 QGroundControl. Analysis runs on a PC after each flight.
@@ -322,7 +324,15 @@ position but is what calibration is for.
 
 ## 11. Results so far
 
-All simulated; none on real hardware. The simulated signal uses the same model
+**Field flights, 25 Oct 2026** (details in the
+[flight dashboard](https://github.com/arnavV456/beacon-dashboard)):
+
+| Flight | Result |
+| --- | --- |
+| 005 | One pass of the search grid placed the beacon about 11 m from its true position. The signal rose well above the background when the drone flew closest, about 53 s in. |
+| 006 | Shorter, higher flight. The drone came down 1.6 m from the beacon; the position estimate itself was rougher, about 17 m off. |
+
+**Simulation.** The simulated signal uses the same model
 as the estimator, so these numbers show the pipeline and flight logic work, not
 that the real signal will behave this well.
 
@@ -346,7 +356,7 @@ radius covered the truth only about 68% of the time at 8 dB fading outside).
 
 - **Frequency.** The code is at 866 MHz (`RX_LO_HZ` in `search.py`, `LO_HZ` in `beacon.py`); the beacon was described as 433 MHz. Both files must match each other and the antennas. Decision pending; neither file has been changed. 865 to 867 MHz is the delicensed band cited in `beacon.py`; whether 433 MHz is covered in India is unverified.
 - **Signal model unmeasured.** Exponent 2, -15 dBFS at 4 m (fitted away as an offset), about 5 dB fading, and `MANUAL_GAIN_DB = 40` are placeholders until a calibration walk is done. The -50 dBFS noise cutoff is a constant in `estimator.load_samples`.
-- **Nothing run on real hardware:** Pi package installs (`pyadi-iio`, libiio), the boot service (the unit file was checked with `systemd-analyze verify` only), Pixhawk detection with both USB devices attached, real RSSI behaviour, ESC/motor noise at the tone, antenna pattern on the airframe.
+- **Not yet confirmed on real hardware** (the October flights logged data, so some of these ran; update this list once checked): Pi package installs (`pyadi-iio`, libiio), the boot service (the unit file was checked with `systemd-analyze verify` only), Pixhawk detection with both USB devices attached, real RSSI behaviour, ESC/motor noise at the tone, antenna pattern on the airframe.
 - **QGC loading of the generated `.plan`** is untested (the layout follows QGC's documented format; `.waypoints` and a printed lat/lon list are fallbacks). Parsing of QGC Survey plans for the `--plan` overlay is unverified; only simple-waypoint plans were tested.
 - **No geofence or beacon-never-found timeout in code.** Rely on autopilot settings.
 - **Beacon height.** The estimator assumes the beacon is at takeoff altitude (`beacon_down`); wrong on slopes.
